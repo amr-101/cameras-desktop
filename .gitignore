@@ -1,0 +1,7 @@
+node_modules/
+dist/
+app/index.html
+release-notes.md
+AZCam-Data/
+__pycache__/
+*.log

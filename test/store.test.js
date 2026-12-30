@@ -1,0 +1,16 @@
+'use strict';
+const fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
+const { createStore } = require('../store');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'azcam-')), J = n => JSON.stringify({ v: 1, settings: { n } });
+let s = createStore(dir, { keep: 5, delay: 5 }); let n = 0; const ok = (c, m) => { assert(c, m); n++; };
+ok(s.load().from === 'new', 'new'); ok(!s.daily().ok, 'no backup of nothing');
+s.save(J(1)); ok(s.flush(), 'flush'); ok(JSON.parse(s.load().data).settings.n === 1, 'saved');
+s.save(J(2)); s.save(J(3)); s.flush(); ok(JSON.parse(s.load().data).settings.n === 3, 'last write wins'); ok(JSON.parse(fs.readFileSync(s.file + '.prev')).settings.n === 3, 'mirror kept');
+let err = ''; s.save('{broken', e => err = e); s.flush(); ok(err === 'invalid' && JSON.parse(s.load().data).settings.n === 3, 'rejects broken data');
+ok(s.daily().ok && !s.daily().ok, 'one backup a day'); ok(s.backups().length === 1 && s.readBackup(s.backups()[0].name) === J(3), 'read backup'); ok(s.readBackup('../azcam-data.json') === '', 'no path escape');
+fs.writeFileSync(s.file, '{"v":1,"sett'); let r = s.load(); ok(r.from === 'prev' && JSON.parse(r.data).settings.n === 3, 'recover latest from mirror'); ok(fs.readdirSync(dir).some(f => f.startsWith('azcam-damaged')), 'damaged kept');
+fs.writeFileSync(s.file + '.prev', ''); r = s.load(); ok(r.from.startsWith('azcam-backup') && JSON.parse(r.data).settings.n === 3, 'recover from backup');
+s.save(J(9)); s.flush(); ok(JSON.parse(s.load().data).settings.n === 9, 'works after recovery');
+for (let i = 0; i < 9; i++) fs.writeFileSync(path.join(s.bdir, `azcam-backup-2020-01-0${i + 1}_00-00-00-auto.json`), J(i)); s.backup('manual'); ok(s.list === undefined && s.backups().length === 5, 'keeps last N'); ok(s.backups().some(b => /manual/.test(b.name)), 'newest kept');
+const big = JSON.stringify({ v: 1, settings: {}, x: 'م'.repeat(8e6) }); const t = Date.now(); s.save(big); s.flush(); ok(s.load().data.length === big.length, 'big file'); console.log('store tests', n, 'passed, 16MB save', Date.now() - t, 'ms');
+fs.rmSync(dir, { recursive: true, force: true });

@@ -1,0 +1,73 @@
+{
+  "name": "az-cam-desktop",
+  "productName": "AZ Cam",
+  "version": "1.0.0",
+  "description": "AZ Cam - نظام إدارة محلات بيع وتركيب كاميرات المراقبة",
+  "main": "main.js",
+  "author": "AZ Tech",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "app": "node scripts/build-app.js",
+    "start": "npm run app && electron .",
+    "test": "npm run app && node test/store.test.js && python test/run_all.py",
+    "dist": "npm run app && node scripts/release-notes.js && electron-builder --win --ia32 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.1.8"
+  },
+  "devDependencies": {
+    "electron": "22.3.27",
+    "electron-builder": "24.13.3",
+    "playwright-core": "^1.48.2"
+  },
+  "build": {
+    "appId": "com.aztech.azcam",
+    "productName": "AZ Cam",
+    "copyright": "AZ Tech",
+    "asar": true,
+    "files": [
+      "main.js",
+      "preload.js",
+      "store.js",
+      "app/**/*",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "ia32"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "AZ Cam",
+      "artifactName": "AZCam-Setup-${version}.${ext}"
+    },
+    "releaseInfo": {
+      "releaseNotesFile": "release-notes.md"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "amr-101",
+        "repo": "cameras-desktop",
+        "releaseType": "release"
+      }
+    ]
+  }
+}

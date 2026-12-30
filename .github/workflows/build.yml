@@ -1,0 +1,54 @@
+name: AZ Cam
+# كل رفع على main: اختبار كامل + بناء + تجربة تحديث حقيقية على ويندوز.
+# لو رقم الإصدار في package.json جديد: بيتنشر للعملاء تلقائيًا بعد نجاح كل الاختبارات.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: azcam
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci --ignore-scripts
+      - run: npm run app && node scripts/release-notes.js && node test/store.test.js
+      - run: pip install playwright==1.55.0
+      - run: python -m playwright install chromium
+      - run: python test/run_all.py
+  windows:
+    needs: test
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci
+      - name: Build installer
+        run: npm run dist
+      - name: Build an older version for the update test
+        run: npx electron-builder --win --ia32 --publish never -c.extraMetadata.version=0.0.1 -c.directories.output=dist-old
+      - name: Test the real app
+        run: node test/desktop.test.js
+      - name: Test a real update
+        run: node test/update.win.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AZCam-Windows
+          path: dist/*.exe
+      - name: Publish to customers
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "v$V منشور قبل كده، مفيش نشر جديد"; exit 0; fi
+          gh release create "v$V" dist/AZCam-Setup-$V.exe dist/AZCam-Setup-$V.exe.blockmap dist/latest.yml --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "AZ Cam $V" --notes-file release-notes.md --draft
+          gh release edit "v$V" --repo "$GITHUB_REPOSITORY" --draft=false --latest
