@@ -51,3 +51,7 @@ jobs:
           if gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "v$V منشور قبل كده، مفيش نشر جديد"; exit 0; fi
           gh release create "v$V" dist/AZCam-Setup-$V.exe dist/AZCam-Setup-$V.exe.blockmap dist/latest.yml --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "AZ Cam $V" --notes-file release-notes.md --draft
           gh release edit "v$V" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+      - name: Check that customers get it from GitHub
+        run: |
+          V=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq '.tagName' | sed 's/^v//')
+          node test/github-update.win.js "$V"
