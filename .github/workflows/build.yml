@@ -18,8 +18,7 @@ jobs:
         with: { node-version: 20 }
       - run: npm ci --ignore-scripts
       - run: npm run app && node scripts/release-notes.js && node test/store.test.js
-      - run: pip install playwright==1.55.0
-      - run: python -m playwright install chromium
+      - run: google-chrome --version && pip install playwright==1.55.0
       - run: python test/run_all.py
   windows:
     needs: test
