@@ -12,4 +12,4 @@ Arabic RTL desktop system for CCTV sales/installation shops. Electron 22 (last v
 2. Add a `## X` section at the top of `CHANGELOG.md`, in plain Egyptian Arabic; customers read it in the update notice.
 3. Run `npm run app && node test/store.test.js && python3 test/run_all.py` and `xvfb-run -a node test/desktop.test.js`.
 4. Push to `main`. The workflow tests, builds, runs a real install-and-update test on Windows, then publishes the release. Without a version bump nothing is published.
-5. Watch it with `gh run list` / `gh run view`, and confirm `gh release view vX`.
+5. Watch it with `gh run list` / `gh run view`, and confirm with `gh api repos/amr-101/cameras-desktop/releases/latest --jq .tag_name` (`gh release` uses GraphQL, which Claude sessions block).
